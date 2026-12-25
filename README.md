@@ -168,17 +168,17 @@ Once AtomSDKAnalytics is linked to your app, AtomSDK will use it automatically. 
 
 #### Use Cases
 
-| Scenario                         | Podfile / Dependencies                                                           | Result                                |
+| Scenario                         | Dependencies                                                                     | Result                                |
 | -------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------- |
-| Reseller wants analytics         | `pod 'AtomSDKBySecure'` + `pod 'AtomSDKTunnel'` + `pod 'AtomSDKAnalytics'` | Events sent to third-party analytics. |
-| Reseller does not want analytics | Only `pod 'AtomSDKBySecure'` + `pod 'AtomSDKTunnel'` (no AtomSDKAnalytics)   | Events silently ignored; no errors.   |
+| Reseller wants analytics         | `pod 'AtomSDKBySecure'` + AtomSDKTunnel (SPM) + `pod 'AtomSDKAnalytics'`   | Events sent to third-party analytics. |
+| Reseller does not want analytics | Only `pod 'AtomSDKBySecure'` + AtomSDKTunnel (SPM) (no AtomSDKAnalytics)     | Events silently ignored; no errors.   |
 
 #### Requirements (when using AtomSDKAnalytics)
 
-- iOS 12.0+ / macOS 10.13+ / tvOS 17.0+
+- iOS 13.0+ / macOS 10.15+ / tvOS 17.0+ (AtomSDKAnalytics 1.1.0+)
 - AtomSDK 6.12.0+
-- AtomCore 2.2.0+
-- Mixpanel SDK 5.1.2+ (or as required by the analytics implementation)
+- AtomCore 2.3.0+
+- Mixpanel SDK 5.1.3+ (or as required by the analytics implementation)
 
 For more details, see the AtomSDKAnalytics README and the `AtomAnalyticsProvider` protocol in AtomCore.
 
@@ -197,21 +197,25 @@ For more details, see the AtomSDKAnalytics README and the `AtomAnalyticsProvider
    - **Revision:** [Documentation](https://developer.apple.com/documentation/packagedescription/package/dependency/requirement-swift.enum/revision(_:))
    - **Up To Next Major Version:** [Documentation](https://developer.apple.com/documentation/packagedescription/package/dependency/requirement-swift.enum/uptonextmajor(from:))
    - **Up To Next Minor Version:** [Documentation](https://developer.apple.com/documentation/packagedescription/package/dependency/requirement-swift.enum/uptonextminor(from:))
-5. Add AtomSDKTunnel to your project.
+5. Add the `AtomSDKTunnel` library to your OpenVPN Packet Tunnel extension target (on macOS, your OpenVPN System Extension target).
+
+We recommend the **Up To Next Major Version** rule starting from `5.0.0`.
 
 **CocoaPods**
 
-Add the following to your `Podfile`:
+Starting with 5.0.0, AtomSDKTunnel is distributed only through Swift Package Manager. 4.3.0 is the last version published to CocoaPods, and it will not receive updates.
 
-```ruby
-pod 'AtomSDKTunnel'
-```
+#### Migrating from CocoaPods (4.x) to Swift Package Manager (5.x)
 
-Then run:
+1. Remove `pod 'AtomSDKTunnel'` from your `Podfile` and run `pod install`.
+2. Add the package as described above and add the `AtomSDKTunnel` library to the targets that used the pod, including your Packet Tunnel extension.
+3. Remove any leftover references to the frameworks the pod vendored (`AtomOVPNTunnel`, `OpenVPNClient`, `LZ4`, `mbedTLS`) from your targets' *Frameworks, Libraries, and Embedded Content* and *Embed Frameworks* build phase. The package builds and links them for you.
+4. Keep `import AtomSDKTunnel` as it is; the module name and API are unchanged.
 
-```bash
-pod install
-```
+Things to be aware of in 5.0.0:
+
+- The TLS library is now OpenSSL 3.5 instead of mbedTLS; `mbedTLS.xcframework` is no longer shipped.
+- An unknown group name in the profile's `tls-groups` directive now fails the connection instead of being ignored.
 
 ### Integrate AtomWireguardTunnel for WireGuard Protocol
 
@@ -285,20 +289,15 @@ In your macOS application target add system extension capability.
 
 
 #### Step # 2
-Now let's add the framework in dependency manager (CocoaPods) using the following command. 
+Now let's add AtomSDKTunnel through Swift Package Manager. From 5.0.0, AtomSDKTunnel is no longer available through CocoaPods.
 
-**Note:** This framework must be added to Network extension target since this target will only be running on macOS 10.15.
+**Note:** This package must be added to the Network extension target since this target will only be running on macOS 10.15.
 
-![7.png](./_resources/06e87fb1e97e4a948442bece4cec3d76.png)
-
-
-Let's install the pod using, 
-
-**pod install --verbose**
+Go to project settings, select main project and click on **Package Dependencies**. By clicking on + icon, add `https://bitbucket.org/purevpn/atomsdktunnel` and in the **Dependency Rule** select **Up to Next Major Version** from **5.0.0**.
 
 #### Step # 3
 
-Since there is a limitation on CocoaPods to embed framework in System extension, we will be adding it manually. 
+Swift Package Manager builds, links and embeds AtomSDKTunnel and its dependencies for you, so you no longer add `AtomOVPNTunnel`, `AtomSDKTunnel`, `LZ4`, `mbedTLS` or `OpenVPNClient` xcframeworks manually. If your System Extension still has them from an older CocoaPods setup, remove them from **Framework and Libraries** and from the **Embed Frameworks** build phase.
 
 Press Plus sign under **Framework and Libraries**
 
@@ -306,10 +305,7 @@ Press Plus sign under **Framework and Libraries**
 
 ![8.png](./_resources/ae91f4f992154d3bb4bb6bb598e5629f.png)
 
-and select AtomOVPNTunnel.xcframework, AtomSDKTunnel.xcframework, LZ4.xcframework, mbedTLS.xcframework, OpenVPNClient.xcframework for OpenVPN specific System Extension
-
-
-![9.png](./_resources/779d8879516d4080b7bbf4870db2c169.2.png)
+and select the **AtomSDKTunnel** library for the OpenVPN specific System Extension,
 
 
 and select AtomWireguardTunnel for WireGuard specific System Extension
